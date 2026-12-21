@@ -1,10 +1,10 @@
 # Schoolside
 
-Schoolside is a static Victorian home search site for GitHub Pages. The public site lists 156 schools and starts with 14 dated research leads (12 at the default $900,000) from 21 December 2026. Those leads are historical. The first successful scan replaces them. No seller contacts, household finances, personal notes, scanner chats or SchoolRank grades are included.
+Schoolside is a static Victorian home search site for GitHub Pages. The public site lists 156 schools and starts with 14 dated research leads (12 at the default $900,000) from 21 December 2026. Those leads are historical. The first successful scan replaces them. The public directory includes all 156 overall grades, academic grades and numeric scores. It excludes workbooks, seller contacts, personal notes and credentials.
 
 ## Hosting and privacy
 
-The private Schoolside deployment has a separate copy of the directory. It includes the owner’s ratings and the archived homes. Search credentials and personal grade data stay out of this repository. The private edition checks GitHub Pages for a newer validated property feed. It keeps the saved edition available if that feed cannot be reached. Publishing new school ratings requires a separate update to the private edition.
+School grades are served with the directory in `public/schools.json`. Every browser gets the same scores on first load. The shortlist stays in the browser.
 
 The GitHub workflow validates data before committing a scan. Missing listing API keys leave the archive in place. The scan and the GitHub Pages deployment are separate. Private repositories skip Pages unless the owner has enabled Pages on an eligible plan and explicitly set the Actions variable `PAGES_ENABLED` to `true`. Never enable this flag to work around a plan restriction. Check Pages visibility before publishing.
 
@@ -20,17 +20,17 @@ The GitHub workflow validates data before committing a scan. Missing listing API
 
 ## By school
 
-Before deploying changes run `node --check public/app.js`, `node scripts/test_site.cjs` and `python scripts/test_update.py`. A mismatched grade link is rejected if the directory changes. Generate a new personal link for a revised directory or import the workbook.
+Before deploying changes run `node --check public/app.js`, `node scripts/test_site.cjs` and `python scripts/test_update.py`. Validate the published rating date and grade counts whenever the school directory changes.
 
-The site opens with a school list ordered by matching homes, prioritising a local government school with listings. On mobile use Choose a school, then Search & filters. The 15-minute option requires a walking route of at most 1 km, assuming 4 km/h. Check crossings, gates and actual route safety. Bookmark two or more homes to compare the shortlist. Shortlist and scores are local to this device. Choose a school to see only its homes, then adjust the budget. A notice indicates any listings hidden by the maximum price. Download Excel exports the selected homes, all 156 schools and applicable web leads. Use All homes for a wider export.
+The site opens with a school list ordered by matching homes, prioritising a local government school with listings. On mobile use Choose a school, then Search & filters. The 15-minute option requires a walking route of at most 1 km, assuming 4 km/h. Check crossings, gates and actual route safety. Bookmark two or more homes to compare the shortlist. Only the shortlist is local to this device. Choose a school to see only its homes, then adjust the budget. A notice indicates any listings hidden by the maximum price. Download Excel exports the selected homes, all 156 schools and applicable web leads. Use All homes for a wider export.
 
-The public project intentionally contains no private ratings. Use Import scores with Schoolside-Victoria.xlsx once per browser to populate the scores out of 100. The directory hides the grade column until scores are available. The private edition includes the grades. The browser also accepts a compatible personal grade link if you have one. Keep that link private. Its URL fragment contains the ratings. The page verifies the directory and file contents, saves the results locally when permitted and removes the fragment from the address bar. Anyone with this personal link can read the grades. The personal offline preview already includes the school ratings and should stay off the public repository.
+Source: [SchoolRank Victoria](https://schoolrank.com.au/schools?states=VIC), 21 December 2026. The published ratings are a dated snapshot, independent of daily property scans.
 
 ## Use
 
 - Refresh re-fetches the latest published school and property data, bypassing the browser cache. A static site cannot securely dispatch a privileged workflow using a public visitor button. On a standard project Pages URL the separate Run scan link opens the owner-only workflow control. Click Run workflow there. On return, the page checks for publication every minute for 20 minutes. On a custom domain use the Actions tab instead.
 - Download Excel writes a real .xlsx file from the current results, plus the 156 schools and notes. Clear filters and select Homes for all results. Saved hearts are local to this device and origin. A sale listing can disappear on the next successful scan.
-- Import scores reads Schoolside-Victoria.xlsx locally. The scores are stored locally in this browser until removed or site data is cleared. It is included in the Schools sheet of your personal download. Do not publish proprietary ratings without appropriate rights.
+- School scores shows the source and date. The Excel download includes all 156 schools and their grades.
 - For local testing serve public with a static server, for example python -m http.server 8080 --directory public. The separate offline preview has the starting snapshot embedded and cannot contact your deployed site.
 
 ## Search limits
@@ -58,7 +58,7 @@ Choose $750,000 to $1.5 million in $50,000 increments. The initial view and Rese
 
 The Homes tab uses Domain structured listings after deployment. Web leads uses Brave Web Search for realestate.com.au, Homely, Domain, Ray White, Barry Plant, Buxton, Hockingstuart, Jellis Craig and McGrath. Four grouped search calls per distinct school suburb per daily run, at most 372 calls plus Domain and optional routing requests. Review provider pricing and quotas before enabling. Open Schools and choose Search other sites for nine direct portal and agency links. Three pass the budget and bedroom filters, two open suburb listings and four open agency search forms. Use Copy suburb to fill manual forms. Check filters on arrival. These links do not require API keys.
 
-Web results are index-based, may be stale and do not verify a zone. Search snippets must identify a property address and price. Unknown bedroom counts are flagged and known results below three bedrooms are excluded. Shortlist duplicates are suppressed by normalised address. Search snippets may misidentify prices, so check the linked site. Downloads include a separate Web leads sheet. The initial snapshot contains Barry Plant and Homely leads checked against the zone polygons, plus the original realestate.com.au leads. Private grades are never sent to search providers.
+Web results are index-based, may be stale and do not verify a zone. Search snippets must identify a property address and price. Unknown bedroom counts are flagged and known results below three bedrooms are excluded. Shortlist duplicates are suppressed by normalised address. Search snippets may misidentify prices, so check the linked site. Downloads include a separate Web leads sheet. The initial snapshot contains Barry Plant and Homely leads checked against the zone polygons, plus the original realestate.com.au leads. Search providers receive suburb queries without school grades.
 
 Fraunces and DM Sans are bundled under the SIL Open Font License. The corresponding licence files are in public/. The illustration is decorative and does not depict a specific campus.
 

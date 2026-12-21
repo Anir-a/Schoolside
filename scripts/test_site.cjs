@@ -7,7 +7,7 @@ const html=read('index.html'),app=read('app.js')
 const {checkEdition,validRow}=require('../public/edition.js')
 const schools=JSON.parse(read('schools.json')),d=JSON.parse(read('data.json'))
 checkEdition(schools,d)
-for(const name of ['edition.js','app.js','exceljs.min.js','jszip.min.js','style.css']){
+for(const name of ['edition.js','app.js','exceljs.min.js','style.css']){
  assert(html.includes('"'+name))
  assert(fs.statSync(path.join(pub,name)).size>0)
 }
@@ -18,9 +18,19 @@ for(const file of fs.readdirSync(pub)){
  if(!/\.(html|js|json|css|svg)$/i.test(file))continue
  const body=read(file)
  assert(!/#vic1=[A-Za-z0-9_-]{20,}/.test(body),'Found a personal link in '+file)
- assert(!/window\.localScores\s*=/.test(body),'Found bundled grades in '+file)
+ assert(!/window\.localScores\s*=/.test(body),'Unexpected local grade override in '+file)
 }
-assert(!schools.some(s=>Object.keys(s).some(k=>/score|grade|overall|academic/i.test(k))))
+assert(!/gradefile|Import scores|Choose workbook|schoolsideGrades/.test(html+app))
+for(const [grade,n] of Object.entries({'A+':4,'A':17,'A−':135})){
+ assert.equal(schools.filter(s=>s.overall===grade).length,n)
+}
+for(const key of ['overall','academic','score']){
+ const broken=schools.map(s=>({...s}))
+ delete broken[0][key]
+ assert.throws(()=>checkEdition(broken,d))
+}
+assert(!validRow(['B+','A',70]))
+assert(!validRow(['A','A',null]))
 for(const grade of ['A+','A','A−']){
  assert(html.includes('data-band="'+grade+'"'))
  assert(validRow([grade,'A',85]))

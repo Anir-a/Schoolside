@@ -1,9 +1,9 @@
 function validRow(row){
  return Array.isArray(row)&&row.length===3&&row.slice(0,2).every(v=>typeof v==='string'&&/^[ABC][+−-]?$/.test(v))&&
-   (row[2]===null||Number.isFinite(row[2])&&row[2]>0&&row[2]<=100)
+   (['A+','A','A−'].includes(row[0])&&Number.isFinite(row[2])&&row[2]>0&&row[2]<=100)
 }
 function checkEdition(ss,d){
- const schoolsOK=Array.isArray(ss)&&ss.length===156&&ss.every(s=>s&&['name','suburb','postcode','access','level','sector'].every(k=>typeof s[k]==='string'&&s[k].trim()))
+ const schoolsOK=Array.isArray(ss)&&ss.length===156&&ss.every(s=>s&&validRow([s.overall,s.academic,s.score])&&['name','suburb','postcode','access','level','sector'].every(k=>typeof s[k]==='string'&&s[k].trim()))
  if(!schoolsOK||new Set(ss.map(s=>s.name)).size!==ss.length)throw Error('Invalid directory')
  if(!d||!['Snapshot','Domain','Web only'].includes(d.source)||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||!Number.isFinite(Date.parse(d.date))||new Date(d.date).toISOString().slice(0,10)!==d.date||d.source!=='Snapshot'&&(!d.updated||!Number.isFinite(Date.parse(d.updated)))||!Array.isArray(d.homes))throw Error('Invalid publication')
  const names=new Set(ss.map(s=>s.name))

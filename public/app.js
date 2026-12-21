@@ -1,57 +1,18 @@
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const bundled=new Map(Object.entries(window.localScores||{}))
-const storageKey='schoolsideGrades'
-let grades=new Map(bundled),selected=''
+let selected=''
 function alertUser(message){
  const box=$('dataNotice')
  box.hidden=false;box.textContent=message
 }
-try{
- for(const [n,row] of new Map(JSON.parse(localStorage.getItem(storageKey)||'[]')))
-  if(typeof n==='string'&&validRow(row))grades.set(n,row)
-}catch{}
-function persistGrades(){
- try{localStorage.setItem(storageKey,JSON.stringify([...grades]))}
- catch{alertUser('This browser cannot save scores. They will stay visible in this tab.')}
-}
-// The private edition builds a personal bookmark. The fragment never enters the HTTP request.
-// Validate the exact directory and edition before applying it, even if a link was edited.
-async function loadBookmark(ss){
- if(!location.hash.startsWith('#vic1='))return
- try{
-  const code=location.hash.slice(6)
-  if(!/^[A-Za-z0-9_-]+$/.test(code)||code.length!==ss.length*2)throw Error()
-  const payload=JSON.stringify(ss.map(s=>s.name))+code
-  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload))
-  if(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')!=='f563097d58b754e8b33a982be560b26f990f7a69d5c8e8c4985800aebb63dd8a')throw Error()
-  const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
-  const letters=['A+','A','A−','B+','B']
-  const updated=new Map(grades)
-  for(const [i,s] of ss.entries()){
-   const pair=alphabet.indexOf(code[i*2])
-   const row=[letters[Math.floor(pair/5)],letters[pair%5],50+alphabet.indexOf(code[i*2+1])]
-   if(!validRow(row))throw Error()
-   updated.set(s.name,row)
-  }
-  grades=updated;persistGrades()
-  try{history.replaceState(null,'',location.pathname+location.search)}catch{}
- }catch{
-  alertUser('This grade link is incomplete or out of date. Open your private Schoolside copy or choose the Excel workbook.')
- }
-}
 function gradeCell(s){
- const g=grade(s),n=score(s)
- return g?'<strong>'+esc(g)+(n?'<i>'+n+'/100</i>':'')+'</strong>':'<strong class="missing">Unrated</strong>'
+ return '<strong>'+esc(s.overall)+'<i>'+s.score+'/100</i></strong>'
 }
 function profileScores(s){
- const g=grades.get(s.name)
- if(!g)return '<button class="go" id="importNow">Load school grades</button>'
- return '<div class="metrics"><div><small>Overall grade</small><strong>'+esc(grade(s))+'</strong></div>'+
-  (score(s)?'<div><small>Overall score</small><strong>'+score(s)+'<i> /100</i></strong></div>':'')+
-  '<div><small>Academic</small><strong>'+esc(g[1])+'</strong></div></div>'
+ return '<div class="metrics"><div><small>Overall grade</small><strong>'+esc(s.overall)+'</strong></div>'+
+  '<div><small>Overall score</small><strong>'+s.score+'<i> /100</i></strong></div>'+
+  '<div><small>Academic</small><strong>'+esc(s.academic)+'</strong></div></div>'
 }
-
-function score(s){return Number(grades.get(s.name)?.[2])||0}
+function score(s){return s.score}
 function choose(name){
  selected=name;$('search').blur();render()
  if(matchMedia('(max-width: 850px)').matches){toggleFilters(false)};if(matchMedia('(max-width: 850px)').matches)$('results').scrollIntoView({block:'start',behavior:'smooth'})
@@ -61,15 +22,10 @@ $('choices').onclick=e=>{const b=e.target.closest('button');if(b)choose(shown[Nu
 $('picked').onclick=e=>{
  if(e.target.id==='anywalk'){$('quick').checked=false;render()}
  if(e.target.id==='expand'){ $('budget').value='1500000';render() }
- if(['importNow','importHere'].includes(e.target.id))$('gradefile').click()
  if(e.target.id==='changeSchool')$('directory').scrollIntoView({block:'start'})
  if(e.target.id==='webHere'){let s=schools.find(s=>s.name===selected);$('search').value=s.suburb;tab='web';render()}
 }
 
-function note(name){
- const g=grades.get(name)
- return g?'<div class="grade">Overall '+(g[2]?esc(g[2])+'/100 · ':'')+esc(g[0])+' &nbsp; · &nbsp; Academic '+esc(g[1])+'</div>':''
-}
 let webRows=[],schools=[],data,tab='schools',visible=[],shown=[],saved=new Set()
 try{saved=new Set(JSON.parse(localStorage.schoolside||'[]'))}catch{}
 const ext=(url,label)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>'
@@ -84,14 +40,10 @@ function show(h){
  modal('<span class="eyebrow">'+esc(h.type)+' · '+esc(h.price)+'</span><h2>'+esc(h.address)+'</h2>'+tag(school(h))+'<p>'+esc(h.school)+' · '+h.km+' km<br>'+esc(h.station)+' Station · '+h.rail+' km<br>'+esc(h.beds)+' bed / bath / car · '+(Number(h.land)?h.land+' m²':'Land unknown')+'</p>'+shopBar(h)+'<p><b>Distance basis</b> '+(h.basis==='Walk'?'Estimated walking routes to map points. Check the actual gate.':'Straight-line estimate only. Check the 4 km route limit.')+'</p><p><b>Neighbourhood schools</b><br>'+esc(h.primary)+'<br>'+esc(h.secondary)+'</p><p class="warn">'+esc(h.note)+'</p>'+ext(h.url,'Property listing')+ext(map(h,h.school+' '+school(h).suburb),'School walk')+ext(map(h,h.station+' Station'),'Station walk')+ext('https://www.findmyschool.vic.gov.au/','Verify zones')+'<p class="small">First seen '+date(h.first)+' · '+(data.source==='Snapshot'?'Archived lead. Availability unknown.':'Check the listing for availability.')+'</p>')
 }
 let band=''
-function grade(s){return (grades.get(s.name)?.[0]||'').replace('-','−')}
+function grade(s){return s.overall}
 for(const button of $('band').querySelectorAll('button'))button.onclick=()=>{band=button.dataset.band;selected='';render()}
 function render(){
- if(!grades.size)band=''
- $('directory').classList.toggle('unrated',!grades.size)
- $('order').querySelector('[value=score]').disabled=!grades.size
- if(!grades.size&&$('order').value==='score')$('order').value='leads'
- $('band').hidden=!grades.size
+ $('band').hidden=false
  for(const button of $('band').querySelectorAll('button'))button.setAttribute('aria-pressed',button.dataset.band===band)
 
  if(!data)return
@@ -112,7 +64,7 @@ function render(){
  if(tab==='web'&&['km','rail','groceries'].includes(sort))$('sort').value='date'
 
  $('sort').disabled=false
- $('grades').textContent=grades.size?'School scores ('+grades.size+')':'Import scores'
+ $('grades').textContent='School scores ('+schools.length+')'
  $('directory').hidden=!dir
  $('savedN').textContent=new Set(data.homes.filter(h=>saved.has(h.url)).map(h=>h.url)).size
  $('compare').innerHTML=''
@@ -144,14 +96,13 @@ function render(){
   if(!cur){visible=[];$('list').innerHTML='';$('count').textContent='No schools match. Try another name or reset the filters.';return}
   visible=within.filter(h=>h.school===cur.name)
   visible.sort((a,b)=>sort==='date'?b.first.localeCompare(a.first):sort==='price'?price(a)-price(b):a[sort]-b[sort])
-  const g=grades.get(cur.name),extra=data.homes.filter(h=>h.school===cur.name&&walkOK(h)&&price(h)>+$('budget').value).length
+  const extra=data.homes.filter(h=>h.school===cur.name&&walkOK(h)&&price(h)>+$('budget').value).length
   const longer=data.homes.filter(h=>h.school===cur.name&&price(h)<=+$('budget').value&&!walkOK(h)).length
   const nearby=(data.web||[]).filter(h=>h.suburb===cur.suburb&&h.upper<=+$('budget').value).length
   const local=cur.access==='Zone'
   const admission=local?(cur.level==='Primary'?'Primary zone · 2027':'Year 7 zone · 2027'):cur.access==='Selective'?'Selective entry':cur.access==='Application'?'Specialist entry':'School application'
   $('picked').innerHTML='<button class="text mobileBack" id="changeSchool">↑ Change school</button><section class="profile"><div class="eyebrow">'+esc(cur.suburb)+' &nbsp; / &nbsp; '+esc(cur.sector)+' &nbsp; / &nbsp; '+esc(cur.level)+'</div><h1>'+esc(cur.name)+'</h1>'+profileScores(cur)+'</section>'+
    '<div class="admit"><div><b>'+admission+'</b> &nbsp; '+(local?'Check the exact address for the year your child starts.':cur.access==='Selective'?'Admission is competitive. Living nearby gives no priority.':'Check places, fees and enrolment rules with the school.')+'</div>'+ (local?ext('https://www.findmyschool.vic.gov.au/','Check zone'):cur.access==='Selective'?ext('https://www.vic.gov.au/selective-entry-high-schools','Entry guide'):ext('https://www.google.com/search?q='+encodeURIComponent(cur.name+' '+cur.suburb+' enrolment'),'Enrolment'))+'</div>'+
-   (!g?'<div class="notice">Grades stay in your browser. Open your personal link or <button class="text" id="importHere">choose Schoolside-Victoria.xlsx</button>. '+ext('https://schoolrank.com.au/schools?states=VIC','Check SchoolRank')+'</div>':'')+
 
    (longer?'<div class="notice">'+longer+' without a confirmed walk under 15 minutes. <button class="text" id="anywalk">Show all distances</button></div>':'')+
    (extra?'<div class="notice">'+extra+' more above your budget. <button class="text" id="expand">Show up to $1.5m</button></div>':'')+
@@ -184,7 +135,7 @@ for(let id of ['search','access','budget','stage','sort','hasHomes','quick'])$(i
 $('clear').onclick=()=>{band='';$('search').value='';for(let id of ['access','budget','sort'])$(id).selectedIndex=0;$('budget').value='900000';$('stage').value='';$('hasHomes').checked=false;$('quick').checked=false;$('order').value='leads';selected='';render()}
 document.querySelector('.close').onclick=()=>$('details').close()
 $('info').onclick=()=>modal('<h2>How updates work</h2><p>Refresh checks for the latest published results. The daily workflow uses Domain for mapped homes and Brave Search for additional portal and agency leads. The archive stays in place until the owner adds a listing provider key and a search succeeds. Configure both keys for both feeds. The owner can start an extra scan from GitHub Actions, then refresh here after deployment.</p><p>Snapshots are historical. A successful live scan replaces them. The site retains the last published data when a scan fails.</p><p>Government zones use 2027 boundaries. Private, specialist and selective schools are proximity searches only. No listing guarantees admission.</p>')
-$('sources').onclick=()=>modal('<h2>Data sources</h2><p>Supermarkets show the nearest mapped store of each chain within 10 km in a straight line. Check entrances, route and opening hours. Walking times assume 4 km/h without stops. Direct distances are not walking routes. Verify each address with Find My School for the enrolment year. Home details link to the original listing.</p>'+ext('https://www.findmyschool.vic.gov.au/','Find My School')+ext('https://discover.data.vic.gov.au/dataset/school-locations-2025','Victoria school locations')+ext('https://discover.data.vic.gov.au/dataset/victorian-government-school-zones-2027','DataVic zones')+ext('https://discover.data.vic.gov.au/dataset/metro-train-stations-with-accessibility-information','Metro stations')+ext('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')+ext('https://download.geofabrik.de/australia-oceania/australia/victoria.html','Supermarket data via Geofabrik')+ext('https://openrouteservice.org/','OpenRouteService')+'<p>School locations and zones adapted from State of Victoria data. Train locations use City of Melbourne data. Listings are research leads. Verify condition, fees, price and school access.</p>')
+$('sources').onclick=()=>modal('<h2>Data sources</h2><p>School grades and overall scores from '+ext('https://schoolrank.com.au/schools?states=VIC','SchoolRank Victoria')+' · 21 December 2026.</p><p>Supermarkets show the nearest mapped store of each chain within 10 km in a straight line. Check entrances, route and opening hours. Walking times assume 4 km/h without stops. Direct distances are not walking routes. Verify each address with Find My School for the enrolment year. Home details link to the original listing.</p>'+ext('https://www.findmyschool.vic.gov.au/','Find My School')+ext('https://discover.data.vic.gov.au/dataset/school-locations-2025','Victoria school locations')+ext('https://discover.data.vic.gov.au/dataset/victorian-government-school-zones-2027','DataVic zones')+ext('https://discover.data.vic.gov.au/dataset/metro-train-stations-with-accessibility-information','Metro stations')+ext('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')+ext('https://download.geofabrik.de/australia-oceania/australia/victoria.html','Supermarket data via Geofabrik')+ext('https://openrouteservice.org/','OpenRouteService')+'<p>School locations and zones adapted from State of Victoria data. Train locations use City of Melbourne data. Listings are research leads. Verify condition, fees, price and school access.</p>')
 async function readEdition(){
  if(location.protocol==='file:'&&window.archive){checkEdition(...window.archive);return window.archive}
  const get=async path=>{
@@ -217,11 +168,7 @@ async function load(manual=false){
  try{
  const [ss,d]=await readEdition()
  if(data && (d.date<data.date||data.updated&&(!d.updated||Date.parse(d.updated)<Date.parse(data.updated))))throw Error()
- if(!data||location.hash.startsWith('#vic1=')){
-  grades=new Map([...grades].filter(([n])=>ss.some(s=>s.name===n)))
-  await loadBookmark(ss)
- }
- let changed=JSON.stringify(d)!==JSON.stringify(data);schools=ss;data=d;for(const h of d.homes)Object.defineProperty(h,'groceries',{value:Math.min(999,...Object.values(h.shops||{}).map(v=>v.km)),configurable:true})
+ let changed=JSON.stringify(d)!==JSON.stringify(data)||JSON.stringify(ss)!==JSON.stringify(schools);schools=ss;data=d;for(const h of d.homes)Object.defineProperty(h,'groceries',{value:Math.min(999,...Object.values(h.shops||{}).map(v=>v.km)),configurable:true})
  $('summary').innerHTML='<span><b>'+schools.length+'</b> schools</span><span><b>'+new Set(data.homes.map(h=>h.url)).size+'</b> homes</span><span><b>'+new Set(data.homes.map(h=>h.school)).size+'</b> schools with leads</span>'
  $('stamp').textContent=(manual?(location.protocol==='file:'?'Offline copy · ':changed?'Updated · ':'No newer publication · '):'')+(d.source==='Snapshot'?'Archive':d.source==='Web only'?'Web scan':d.web?'Domain + web scan':'Domain scan')+' · '+date(d.date)+(d.source!=='Snapshot'&&Date.now()-Date.parse(d.updated||d.date)>48*3600000?' · Over 48 hours old':'')
  render()
@@ -229,10 +176,8 @@ async function load(manual=false){
  finally{$('refresh').disabled=false}
 }
 $('refresh').onclick=()=>load(true)
-window.addEventListener('hashchange',async()=>{
- if(!schools.length||!location.hash.startsWith('#vic1='))return
- await loadBookmark(schools);band='';render()
-})
+// Discard old personal link fragments. The public directory is authoritative.
+if(location.hash.startsWith('#vic1='))try{history.replaceState(null,'',location.pathname+location.search)}catch{}
 if(location.hostname.endsWith('.github.io')&&location.pathname.split('/')[1]){let r=$('run');r.hidden=false;r.textContent='Scan status ↗';r.title='View GitHub Actions. Only repository editors can start a scan.';r.href='https://github.com/'+location.hostname.split('.')[0]+'/'+location.pathname.split('/')[1]+'/actions/workflows/daily.yml'}
 $('excel').onclick=async()=>{
  if(!data)return
@@ -246,55 +191,15 @@ $('excel').onclick=async()=>{
  }
  const link=(text,hyperlink)=>({text,hyperlink})
  sheet('Homes',['Address ↗','School','Overall score','Access','Price AUD','Bed / bath / car','Type','Land m²','School km ↗','Rail station ↗','Rail km','Basis','Primary','Secondary','Check','First seen','Source date','Source','Saved','Woolworths direct km','Woolworths map ↗','Coles direct km','Coles map ↗'],visible.map(h=>[link(h.address,h.url),h.school,score(school(h))||'',access(school(h)),h.price,h.beds,h.type,h.land,link(String(h.km),map(h,h.school+' '+school(h).suburb)),link(h.station,map(h,h.station+' Station')),h.rail,h.basis,h.primary,h.secondary,h.note,h.first,data.date,source(h),saved.has(h.url)?'Yes':'No',...['Woolworths','Coles'].flatMap(k=>h.shops?.[k]?[h.shops[k].km,link(h.shops[k].label,shopURL(h,k))]:['Unknown',''])]),[35,32,15,22,22,16,15,14,16,23,13,15,30,36,47,16,16,16,12,22,27,21,27])
- sheet('Schools',['School','Suburb','Sector','Level','Admission','Filtered leads','Overall','Academic','Overall score'],schools.map(s=>[s.name,s.suburb,s.sector,s.level,access(s),visible.filter(h=>h.school===s.name).length,...(grades.get(s.name)||['','',''])]),[39,24,20,16,25,18,14,14,16])
+ sheet('Schools',['School','Suburb','Sector','Level','Admission','Filtered leads','Overall','Academic','Overall score'],schools.map(s=>[s.name,s.suburb,s.sector,s.level,access(s),visible.filter(h=>h.school===s.name).length,s.overall,s.academic,s.score]),[39,24,20,16,25,18,14,14,16])
  sheet('Web leads',['Address ↗','Suburb','Source','Advertised price','Bedrooms','First seen','Checks pending'],webRows.filter(h=>!selected||tab!=='schools'||schools.find(s=>s.name===selected)?.suburb===h.suburb).map(h=>[link(h.address,h.url),h.suburb,h.site,h.price,h.beds||'Unknown',h.first,'Suburb only. Verify availability, bedrooms, zone, route and title.']),[36,23,23,25,15,18,50])
- sheet('Notes',['Topic','Details'],[['School ratings','SchoolRank Victoria, overall grade and academic grade. https://schoolrank.com.au/schools?states=VIC'],['Data',data.source+' · '+data.date+'. Homes reflect the active filters. Verify availability.'],['Zone','Use Find My School for the exact address and year. Private, specialist and selective schools are proximity only.'],['Distances','Direct means straight-line only. Walk is an estimated route. Verify school gate and station access.'],['Supermarkets','Nearest mapped supermarket per chain within 10 km, straight-line. Map data © OpenStreetMap contributors, ODbL. Verify opening hours and route.'],['Eligibility','Confirm title, no shared fees, private outdoor space, price and condition.']],[20,85])
+ sheet('Notes',['Topic','Details'],[['School ratings','SchoolRank Victoria, 21 December 2026. Overall grade, academic grade and score. https://schoolrank.com.au/schools?states=VIC'],['Data',data.source+' · '+data.date+'. Homes reflect the active filters. Verify availability.'],['Zone','Use Find My School for the exact address and year. Private, specialist and selective schools are proximity only.'],['Distances','Direct means straight-line only. Walk is an estimated route. Verify school gate and station access.'],['Supermarkets','Nearest mapped supermarket per chain within 10 km, straight-line. Map data © OpenStreetMap contributors, ODbL. Verify opening hours and route.'],['Eligibility','Confirm title, no shared fees, private outdoor space, price and condition.']],[20,85])
  let blob=new Blob([await book.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Schoolside-'+data.date+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  }catch(e){modal('<h2>Export failed</h2><p>Reload and check that ExcelJS is available.</p>')}finally{$('excel').disabled=false}
 }
 load()
 
-$('grades').onclick=()=>{
- if(grades.size){modal('<h2>School scores</h2><p>'+grades.size+' of '+schools.length+' schools have grades. The overall grade and the academic grade are separate measures. Neither determines admission.</p><p>'+ext('https://schoolrank.com.au/schools?states=VIC','SchoolRank Victoria')+'</p><button class="go" id="replaceGrade">Choose workbook</button> &nbsp; <button class="text" id="removeGrade">'+(bundled.size?'Restore original grades':'Remove scores')+'</button>')
- $('replaceGrade').onclick=()=>{$('details').close();$('gradefile').click()}
- $('removeGrade').onclick=()=>{grades=new Map(bundled);band='';try{localStorage.removeItem('schoolsideGrades')}catch{};$('details').close();render()};return}
- $('gradefile').click()
-}
-$('gradefile').onchange=async e=>{
- const file=e.target.files[0];if(!file)return
- try{
-  if(file.size>10000000)throw Error()
-  const zip=await JSZip.loadAsync(await file.arrayBuffer()),next=new Map()
-  async function xml(n){
-   const file=zip.file(n)
-   if(file._data.uncompressedSize>12000000)throw Error()
-   const text=await file.async('string')
-   if(text.includes('<!DOCTYPE'))throw Error()
-   return new DOMParser().parseFromString(text,'application/xml')
-  }
-  const strings=zip.file('xl/sharedStrings.xml')?[...(await xml('xl/sharedStrings.xml')).querySelectorAll('si')].map(x=>x.textContent):[]
-  for(const key of Object.keys(zip.files).filter(k=>/^xl\/worksheets\/sheet[0-9]+\.xml$/.test(k)).slice(0,10)){
-   let idx
-   for(const row of (await xml(key)).querySelectorAll('sheetData row')){
-    const vals={}
-    for(const c of row.querySelectorAll('c')){
-     const v=c.querySelector('v')?.textContent||''
-     vals[c.getAttribute('r').replace(/[0-9]/g,'')]=(c.getAttribute('t')==='s'?strings[Number(v)]:c.querySelector('is')?.textContent||v).trim()
-    }
-    const keys=['School','Overall','Academic'].map(t=>Object.keys(vals).find(k=>vals[k]===t))
-    if(keys.every(Boolean))idx=[...keys,Object.keys(vals).find(k=>['Score / 100','Overall score','Score'].includes(vals[k]))]
-    else if(idx){
-     const [n,o,a,sc]=idx.map(i=>vals[i])
-     if(schools.some(s=>s.name===n)&&[o,a].every(v=>/^[ABC][+−-]?$/.test(v)))if(!next.has(n)||Number(sc))next.set(n,[o,a,Number(sc)>0&&Number(sc)<=100?Number(sc):null])
-    }
-   }
-  }
-  if(!next.size)throw Error()
-  for(const [name,row] of next)if(row[2]===null&&grades.get(name)?.[2])row[2]=grades.get(name)[2]
-  band='';grades=new Map([...grades,...next]);persistGrades();$('grades').textContent='Remove local grades ('+grades.size+')';render()
- }catch{modal('<h2>Could not read grades</h2><p>Select Schoolside-Victoria.xlsx or a workbook with School, Overall and Academic headers. Files stay in this browser tab.</p>')}
- e.target.value=''
-}
+$('grades').onclick=()=>modal('<h2>School scores</h2><p>The directory includes '+schools.length+' Victorian schools graded A+, A or A− overall. Select a grade to filter the list or choose Highest score to sort it.</p><p>The overall score is out of 100. The academic grade measures academic performance separately. Neither determines admission.</p><p>SchoolRank snapshot from 21 December 2026. Property updates follow a separate schedule.</p>'+ext('https://schoolrank.com.au/schools?states=VIC','SchoolRank Victoria'))
 if(location.protocol!=='file:'){
  let started=0
  $('run').onclick=()=>{started=Date.now()}
