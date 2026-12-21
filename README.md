@@ -14,9 +14,11 @@ Schoolside is a static Victorian home search site for GitHub Pages. The public s
 
 ## By school
 
+Before deploying changes run `node --check public/app.js`, `node scripts/test_site.cjs` and `python scripts/test_update.py`. A mismatched grade link is rejected if the directory changes. Generate a new personal link for a revised directory or import the workbook.
+
 The site opens with a school list ordered by matching homes, prioritising a local government school with listings. On mobile use Choose a school, then Search & filters. The 15-minute option requires a walking route of at most 1 km, assuming 4 km/h. Check crossings, gates and actual route safety. Bookmark two or more homes to compare the shortlist. Shortlist and scores are local to this device. Choose a school to see only its homes, then adjust the budget. A notice indicates any listings hidden by the maximum price. Download Excel exports the selected homes, all 156 schools and applicable web leads. Use All homes for a wider export.
 
-The public project intentionally contains no private ratings. Use Import scores with Schoolside-Victoria.xlsx once per browser to populate the scores out of 100. Until imported the score column displays a dash. The personal offline preview already includes the school ratings and should stay off the public repository.
+The public project intentionally contains no private ratings. Use Import scores with Schoolside-Victoria.xlsx once per browser to populate the scores out of 100. The directory hides the grade column until scores are available. The private edition includes the grades and offers a personal link to initialise this browser on GitHub Pages. Keep that link private. Its URL fragment contains the ratings. The page verifies the directory and file contents, saves the results locally when permitted and removes the fragment from the address bar. Anyone with this personal link can read the grades. The personal offline preview already includes the school ratings and should stay off the public repository.
 
 ## Use
 

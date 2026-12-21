@@ -37,6 +37,10 @@ jobs:
           else
             python scripts/update.py
           fi
+      - name: Validate website, directory and property data
+        run: |
+          node --check public/app.js
+          node scripts/test_site.cjs
       - name: Store successful scan
         if: github.event_name != 'push'
         run: |

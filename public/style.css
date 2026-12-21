@@ -93,3 +93,16 @@ dialog:has(.portals){width:min(94vw,575px);max-height:92dvh;padding:22px 26px}
 .pick strong i{display:block;font:650 12px 'DM Sans',sans-serif;letter-spacing:0}
 @media(min-width:851px){#band:not([hidden])~#choices{max-height:max(300px,calc(100dvh - 413px))}}
 @media(max-width:850px){body:not(.filterOpen) #directory #band:not([hidden]){display:none}}
+
+.pick strong{font:600 25px/1.04 var(--serif);letter-spacing:-.5px}
+.pick strong i{margin-top:5px;font:550 11px/1 DM,sans-serif;color:var(--mute)}
+.pick[aria-pressed=true] strong i{color:#f2e8de}
+.pick strong.missing{font:500 11px DM;letter-spacing:0}
+.unrated .labels,.unrated .pick{grid-template-columns:minmax(0,1fr) 46px}
+.unrated .pick strong,.unrated .labels span:first-child{display:none}
+#dataNotice{margin:0 0 12px;border-left:3px solid var(--hot)}
+#gradeBridge{font-size:13px;display:inline-block;margin-top:12px}
+#band button{font-family:DM,sans-serif;min-height:34px}
+#stamp{line-height:1.4}
+.mast{flex-wrap:wrap;padding-block:6px}
+@media(max-width:850px){.mast{gap:2px}.status{padding:6px 0}}
