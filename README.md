@@ -10,7 +10,7 @@ Schoolside is a static Victorian home search site for GitHub Pages. The public s
    For additional portal and agency leads add BRAVE_SEARCH_API_KEY from https://brave.com/search/api/. Use a plan with storage and display rights. Either listings source can run alone. Configure both for full coverage.
 4. Optional but recommended for walking distances, add ORS_API_KEY from https://openrouteservice.org/. Without it, the live scan uses straight-line distances and flags the route for confirmation. Allow enough quota for the number of addresses. Keys are only used by the runner.
 5. Open Actions → Schoolside daily scan → Run workflow → main → Run workflow. After both jobs succeed open Settings → Pages → Visit site. On a new push to main the existing snapshot is published without charging API requests. If your initial Pages deployment failed before you enabled Pages, rerun after configuration.
-6. Check the Actions logs after the first real scan. The schedule runs at 21:13 UTC each day, around 7:13 am AEST or 8:13 am AEDT the next day. GitHub may delay scheduled jobs or disable them on inactive public repositories. It does not require your PC to be on.
+6. Check the Actions logs after the first real scan. The schedule runs at 21:13 UTC each day, around 7:13 am AEST or 8:13 am AEDT the next day. GitHub may delay scheduled jobs or disable them on inactive public repositories. The workflow runs on GitHub. With no search keys it logs a warning, skips the scan and retains the published data.
 
 ## By school
 

@@ -30,7 +30,13 @@ jobs:
           BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
           DOMAIN_API_KEY: ${{ secrets.DOMAIN_API_KEY }}
           ORS_API_KEY: ${{ secrets.ORS_API_KEY }}
-        run: python scripts/update.py
+        run: |
+          if [ -z "$DOMAIN_API_KEY" ] && [ -z "$BRAVE_SEARCH_API_KEY" ]; then
+            echo "::warning::No listing feed configured. Set DOMAIN_API_KEY or BRAVE_SEARCH_API_KEY in Actions secrets. Retaining the previous publication."
+            echo "No search ran. Add a provider key in repository secrets to activate daily property searches." >> "$GITHUB_STEP_SUMMARY"
+          else
+            python scripts/update.py
+          fi
       - name: Store successful scan
         if: github.event_name != 'push'
         run: |
