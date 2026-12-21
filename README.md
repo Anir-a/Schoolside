@@ -4,7 +4,7 @@ Schoolside is a static Victorian home search site for GitHub Pages. The public s
 
 ## Hosting and privacy
 
-The private Schoolside deployment has a separate copy of the directory. It includes the owner’s ratings and the archived homes. Search credentials and personal grade data stay out of this repository. The private deployment requires a separate publication to pick up new files.
+The private Schoolside deployment has a separate copy of the directory. It includes the owner’s ratings and the archived homes. Search credentials and personal grade data stay out of this repository. The private edition checks GitHub Pages for a newer validated property feed. It keeps the saved edition available if that feed cannot be reached. Publishing new school ratings requires a separate update to the private edition.
 
 The GitHub workflow validates data before committing a scan. Missing listing API keys leave the archive in place. The scan and the GitHub Pages deployment are separate. Private repositories skip Pages unless the owner has enabled Pages on an eligible plan and explicitly set the Actions variable `PAGES_ENABLED` to `true`. Never enable this flag to work around a plan restriction. Check Pages visibility before publishing.
 

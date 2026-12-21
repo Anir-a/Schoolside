@@ -151,13 +151,13 @@ function render(){
   const admission=local?(cur.level==='Primary'?'Primary zone · 2027':'Year 7 zone · 2027'):cur.access==='Selective'?'Selective entry':cur.access==='Application'?'Specialist entry':'School application'
   $('picked').innerHTML='<button class="text mobileBack" id="changeSchool">↑ Change school</button><section class="profile"><div class="eyebrow">'+esc(cur.suburb)+' &nbsp; / &nbsp; '+esc(cur.sector)+' &nbsp; / &nbsp; '+esc(cur.level)+'</div><h1>'+esc(cur.name)+'</h1>'+profileScores(cur)+'</section>'+
    '<div class="admit"><div><b>'+admission+'</b> &nbsp; '+(local?'Check the exact address for the year your child starts.':cur.access==='Selective'?'Admission is competitive. Living nearby gives no priority.':'Check places, fees and enrolment rules with the school.')+'</div>'+ (local?ext('https://www.findmyschool.vic.gov.au/','Check zone'):cur.access==='Selective'?ext('https://www.vic.gov.au/selective-entry-high-schools','Entry guide'):ext('https://www.google.com/search?q='+encodeURIComponent(cur.name+' '+cur.suburb+' enrolment'),'Enrolment'))+'</div>'+
-   (!g?'<div class="notice">Use your personal Schoolside link or <button class="text" id="importHere">choose Schoolside-Victoria.xlsx</button> to see grades in this browser. '+ext('https://schoolrank.com.au/schools?states=VIC','Check SchoolRank')+'</div>':'')+
+   (!g?'<div class="notice">Grades stay in your browser. Open your personal link or <button class="text" id="importHere">choose Schoolside-Victoria.xlsx</button>. '+ext('https://schoolrank.com.au/schools?states=VIC','Check SchoolRank')+'</div>':'')+
 
    (longer?'<div class="notice">'+longer+' without a confirmed walk under 15 minutes. <button class="text" id="anywalk">Show all distances</button></div>':'')+
    (extra?'<div class="notice">'+extra+' more above your budget. <button class="text" id="expand">Show up to $1.5m</button></div>':'')+
    '<div class="row title"><b>'+visible.length+(data.source==='Snapshot'?' archived ':local?' matching ':' nearby ')+(visible.length===1?'home':'homes')+'</b><button class="text" data-sites="'+shown.indexOf(cur)+'">Search other sites ↗</button></div>'+
    (nearby?'<button id="webHere" class="text">'+nearby+' unverified suburb leads →</button>':'')
-  $('count').textContent=data.source==='Snapshot'?'Archived listings · Check availability. Walk times assume 4 km/h.':data.source==='Web only'?'Mapped listings are unavailable. Open Web leads to check other sources.':'Check the listing and school admission requirements.'
+  $('count').textContent=data.source==='Snapshot'?'Archive · Availability unconfirmed. Use Search other sites for current listings.':data.source==='Web only'?'Mapped listings are unavailable. Open Web leads to check other sources.':'Check the listing and school admission requirements.'
  }
 
  document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',b.dataset.tab===tab)})
@@ -233,7 +233,7 @@ window.addEventListener('hashchange',async()=>{
  if(!schools.length||!location.hash.startsWith('#vic1='))return
  await loadBookmark(schools);band='';render()
 })
-if(location.hostname.endsWith('.github.io')&&location.pathname.split('/')[1]){let r=$('run');r.hidden=false;r.href='https://github.com/'+location.hostname.split('.')[0]+'/'+location.pathname.split('/')[1]+'/actions/workflows/daily.yml'}
+if(location.hostname.endsWith('.github.io')&&location.pathname.split('/')[1]){let r=$('run');r.hidden=false;r.textContent='Scan status ↗';r.title='View GitHub Actions. Only repository editors can start a scan.';r.href='https://github.com/'+location.hostname.split('.')[0]+'/'+location.pathname.split('/')[1]+'/actions/workflows/daily.yml'}
 $('excel').onclick=async()=>{
  if(!data)return
  $('excel').disabled=true

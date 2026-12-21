@@ -14,6 +14,12 @@ for(const name of ['edition.js','app.js','exceljs.min.js','jszip.min.js','style.
 assert(html.indexOf('edition.js')<html.indexOf('app.js'))
 assert(!/ratings\.js|#vic1=|window\.localScores\s*=/.test(html),'Private dashboard in public export')
 assert(!fs.readdirSync(pub).some(s=>/\.(xlsx|env|csv|pem)$|^(ratings|scores)\./i.test(s)))
+for(const file of fs.readdirSync(pub)){
+ if(!/\.(html|js|json|css|svg)$/i.test(file))continue
+ const body=read(file)
+ assert(!/#vic1=[A-Za-z0-9_-]{20,}/.test(body),'Found a personal link in '+file)
+ assert(!/window\.localScores\s*=/.test(body),'Found bundled grades in '+file)
+}
 assert(!schools.some(s=>Object.keys(s).some(k=>/score|grade|overall|academic/i.test(k))))
 for(const grade of ['A+','A','A−']){
  assert(html.includes('data-band="'+grade+'"'))
