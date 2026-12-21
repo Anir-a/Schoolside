@@ -12,6 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    timeout-minutes: 60
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -52,10 +53,13 @@ jobs:
             git push
           fi
       - uses: actions/upload-pages-artifact@v3
+        if: github.event.repository.private == false || vars.PAGES_ENABLED == 'true'
         with:
           path: public
   publish:
+    if: github.event.repository.private == false || vars.PAGES_ENABLED == 'true'
     needs: build
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
